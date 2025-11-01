@@ -110,7 +110,7 @@ if [ -f "${PDF_FILE}" ]; then
         SPINNER_CHARS=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
         SPINNER_INDEX=0
         
-        echo "   Monitoring job status (refreshing every 2 seconds)..."
+        echo "   Monitoring job status (refreshing every 0.5 seconds)..."
         echo ""
         
         while [ $WAIT_TIME -lt $MAX_WAIT ]; do
@@ -213,9 +213,9 @@ if [ -f "${PDF_FILE}" ]; then
                 break
             fi
             
-            # Wait 2 seconds before next check (faster refresh)
-            sleep 2
-            WAIT_TIME=$((WAIT_TIME + 2))
+            # Wait 0.5 seconds before next check (very fast refresh)
+            sleep 0.5
+            WAIT_TIME=$(echo "scale=1; $WAIT_TIME + 0.5" | bc 2>/dev/null || echo $((WAIT_TIME + 1)))
             
             # Clear the line for next update
             printf "\033[K"
