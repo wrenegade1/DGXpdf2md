@@ -1,5 +1,8 @@
 # Architecture Overview
 
+**Author**: Warren Zajac | **GitHub**: [wrenegade1](https://github.com/wrenegade1)  
+**Platform**: Designed and tested on NVIDIA DGX Spark (ARM64)
+
 ## System Components
 
 ### 1. vLLM Server
@@ -186,10 +189,15 @@
 - No persistent storage of uploaded files
 - CORS configured for API access
 
-## ARM64 Specific Notes
+## ARM64 / DGX Spark Specific Notes
 
-- vLLM built from source with NEON support
-- CUDA runtime compatible with ARM64
-- All dependencies compiled for aarch64
-- Docker images use ARM64 base images
+This system is designed and tested on **NVIDIA DGX Spark**:
+
+- **Platform**: NVIDIA DGX Spark
+- **GPU**: NVIDIA GB10 with CUDA 13.0
+- **Architecture**: ARM64 (aarch64) optimized
+- **vLLM**: Uses NVIDIA's official vLLM container (nvcr.io/nvidia/vllm:25.10-py3)
+- **CUDA Runtime**: CUDA 12.4+ compatible
+- **Docker Images**: NVIDIA official ARM64 containers from NGC
+- **All dependencies**: Compiled and tested for ARM64 architecture
 
