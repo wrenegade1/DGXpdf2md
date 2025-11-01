@@ -34,7 +34,7 @@ export HUGGING_FACE_HUB_TOKEN=your_token_here
 ## Step 2: Start Services
 
 ```bash
-cd /home/spark47/APIpdf2md
+cd /home/spark47/DGXpdf2md
 docker-compose up -d
 ```
 

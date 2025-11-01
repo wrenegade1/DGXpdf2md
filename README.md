@@ -46,7 +46,7 @@ An OpenAI-compatible API server that converts PDF documents to Markdown format u
 
 1. **Clone/Navigate to the project directory:**
    ```bash
-   cd /home/spark47/APIpdf2md
+   cd /home/spark47/DGXpdf2md
    ```
 
 2. **Set optional HuggingFace token (if model requires it):**

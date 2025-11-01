@@ -5,7 +5,7 @@
 **Warren Zajac**
 
 - **GitHub**: [@wrenegade1](https://github.com/wrenegade1)
-- **Repository**: https://github.com/wrenegade1/APIpdf2md
+- **Repository**: https://github.com/wrenegade1/DGXpdf2md
 
 ## Platform
 
@@ -29,5 +29,5 @@ All Docker configurations use NVIDIA's official ARM64-compatible containers to e
 ## Contact
 
 For issues, questions, or contributions, please visit the GitHub repository:
-https://github.com/wrenegade1/APIpdf2md
+https://github.com/wrenegade1/DGXpdf2md
 
