@@ -103,21 +103,28 @@ if [ -f "${PDF_FILE}" ]; then
         echo ""
         
         # Poll for job completion with faster refresh
-        MAX_WAIT=300  # Maximum 5 minutes
-        WAIT_TIME=0
+        MAX_WAIT=600  # Maximum 10 minutes (in seconds)
+        REFRESH_INTERVAL=0.5  # Refresh every 0.5 seconds
+        WAIT_COUNT=0  # Counter for iterations (not time)
         STATUS=""
         START_TIME=$(date +%s)
         SPINNER_CHARS=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
         SPINNER_INDEX=0
         
-        echo "   Monitoring job status (refreshing every 0.5 seconds)..."
+        # Calculate max iterations based on timeout and refresh interval
+        MAX_ITERATIONS=$(echo "scale=0; $MAX_WAIT / $REFRESH_INTERVAL" | bc 2>/dev/null || echo $((MAX_WAIT * 2)))
+        
+        echo "   Monitoring job status (refreshing every ${REFRESH_INTERVAL}s, max ${MAX_WAIT}s)..."
         echo ""
         
-        while [ $WAIT_TIME -lt $MAX_WAIT ]; do
+        while [ $WAIT_COUNT -lt $MAX_ITERATIONS ]; do
             STATUS_RESPONSE=$(curl -s "${API_URL}/jobs/${JOB_ID}")
             STATUS=$(echo "$STATUS_RESPONSE" | jq -r '.status // "unknown"')
             CURRENT_TIME=$(date +%s)
             ELAPSED=$((CURRENT_TIME - START_TIME))
+            
+            # Calculate actual wait time from start
+            ACTUAL_WAIT=$((CURRENT_TIME - START_TIME))
             
             # Rotate spinner
             SPINNER=${SPINNER_CHARS[$SPINNER_INDEX]}
@@ -213,17 +220,26 @@ if [ -f "${PDF_FILE}" ]; then
                 break
             fi
             
-            # Wait 0.5 seconds before next check (very fast refresh)
-            sleep 0.5
-            WAIT_TIME=$(echo "scale=1; $WAIT_TIME + 0.5" | bc 2>/dev/null || echo $((WAIT_TIME + 1)))
+            # Wait before next check (very fast refresh)
+            sleep $REFRESH_INTERVAL
+            WAIT_COUNT=$((WAIT_COUNT + 1))
+            
+            # Check actual elapsed time for timeout
+            CURRENT_CHECK_TIME=$(date +%s)
+            ACTUAL_ELAPSED=$((CURRENT_CHECK_TIME - START_TIME))
+            if [ $ACTUAL_ELAPSED -ge $MAX_WAIT ]; then
+                break
+            fi
             
             # Clear the line for next update
             printf "\033[K"
         done
         
         if [ "$STATUS" != "completed" ] && [ "$STATUS" != "failed" ] && [ "$STATUS" != "cancelled" ]; then
+            FINAL_TIME=$(date +%s)
+            ACTUAL_WAIT_TIME=$((FINAL_TIME - START_TIME))
             echo ""
-            echo "   ⚠️  Timeout waiting for job completion (waited ${MAX_WAIT}s)"
+            echo "   ⚠️  Timeout waiting for job completion (waited ${ACTUAL_WAIT_TIME}s / ${MAX_WAIT}s max)"
             echo "   Final status: ${STATUS}"
             echo "   Check manually: curl ${API_URL}/jobs/${JOB_ID}"
         fi
