@@ -46,7 +46,16 @@ uploads/
 tmp/
 temp/
 *.pdf
-*.md
+# Don't ignore documentation markdown files
+!README.md
+!QUICKSTART.md
+!ARCHITECTURE.md
+!STATUS.md
+!NOTE_QWEN3VL.md
+!TEST_SUCCESS.md
+!FINAL_STATUS.md
+!SUCCESS.md
+!TEST_RESULTS.md
 
 # Model caches (will be mounted as volumes)
 models/
