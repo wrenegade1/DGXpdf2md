@@ -73,6 +73,7 @@ services:
       - VLLM_API_KEY=
       - MAX_PAGES=50
       - TEMP_DIR=/tmp/pdf2md
+      - ENVIRONMENT=${ENVIRONMENT:-production}  # Set to "development" to enable Swagger UI
     
     volumes:
       - ./uploads:/app/uploads

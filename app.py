@@ -46,15 +46,22 @@ JOBS_DIR = os.getenv("JOBS_DIR", "/tmp/pdf2md/jobs")
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB limit
 MAX_CONCURRENT_JOBS = int(os.getenv("MAX_CONCURRENT_JOBS", "2"))  # Process 2 jobs at a time
 
+# Development mode check (enable Swagger UI only in development)
+ENVIRONMENT = os.getenv("ENVIRONMENT", "production").lower()
+IS_DEVELOPMENT = ENVIRONMENT in ["development", "dev", "debug"]
+
 # Create directories
 os.makedirs(TEMP_DIR, exist_ok=True)
 os.makedirs(CACHE_DIR, exist_ok=True)
 os.makedirs(JOBS_DIR, exist_ok=True)
 
+# Configure FastAPI with conditional docs (Swagger UI only in development)
 app = FastAPI(
     title="PDF to Markdown Converter API",
     description="Converts PDF documents to Markdown using vision-language models with batch queue support",
-    version="2.0.0"
+    version="2.0.0",
+    docs_url="/docs" if IS_DEVELOPMENT else None,  # Swagger UI only in development
+    redoc_url="/redoc" if IS_DEVELOPMENT else None  # ReDoc only in development
 )
 
 app.add_middleware(
@@ -601,7 +608,7 @@ async def get_job_result(job_id: str):
 @app.get("/")
 async def root():
     """Root endpoint with API information"""
-    return {
+    response = {
         "name": "PDF to Markdown Converter API",
         "version": "2.0.0",
         "features": [
@@ -630,6 +637,15 @@ async def root():
             "model": MODEL_NAME
         }
     }
+    
+    # Include Swagger UI link only in development mode
+    if IS_DEVELOPMENT:
+        response["docs"] = {
+            "swagger_ui": "/docs",
+            "redoc": "/redoc"
+        }
+    
+    return response
 
 if __name__ == "__main__":
     import uvicorn

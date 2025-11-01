@@ -130,6 +130,7 @@ Content-Type: application/json
 - `VLLM_API_KEY`: Optional API key for authentication
 - `MAX_PAGES`: Maximum pages to process (default: 50)
 - `TEMP_DIR`: Temporary directory for processing (default: `/tmp/pdf2md`)
+- `ENVIRONMENT`: Environment mode (default: `production`). Set to `development`, `dev`, or `debug` to enable Swagger UI at `/docs` and ReDoc at `/redoc`
 
 **vLLM Server:**
 - `HUGGING_FACE_HUB_TOKEN`: HuggingFace token if needed
@@ -187,6 +188,32 @@ markdown = result['markdown']
 ```
 
 ## Development
+
+### API Documentation (Swagger UI)
+
+When running in development mode, the API provides interactive Swagger UI documentation:
+
+**To enable Swagger UI:**
+1. Set the `ENVIRONMENT` variable to `development`, `dev`, or `debug`
+2. Access Swagger UI at: `http://localhost:8001/docs`
+3. Access ReDoc at: `http://localhost:8001/redoc`
+
+**Example:**
+```bash
+# Run with development mode
+ENVIRONMENT=development python app.py
+
+# Or with docker-compose
+ENVIRONMENT=development docker-compose up
+```
+
+The Swagger UI allows you to:
+- View all available endpoints
+- See request/response schemas
+- Test API endpoints directly from the browser
+- View example requests and responses
+
+**Note:** Swagger UI is automatically disabled in production mode for security.
 
 ### Run Locally (without Docker)
 
