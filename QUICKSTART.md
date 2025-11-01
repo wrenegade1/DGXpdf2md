@@ -1,5 +1,8 @@
 # Quick Start Guide
 
+**Author**: Warren Zajac | **GitHub**: [wrenegade1](https://github.com/wrenegade1)  
+**Platform**: Designed and tested on NVIDIA DGX Spark (ARM64)
+
 ## Prerequisites Check
 
 Before starting, ensure you have:

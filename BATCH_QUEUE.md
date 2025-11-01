@@ -1,5 +1,8 @@
 # Batch Queue System Documentation
 
+**Author**: Warren Zajac | **GitHub**: [wrenegade1](https://github.com/wrenegade1)  
+**Platform**: Designed and tested on NVIDIA DGX Spark (ARM64)
+
 ## Overview
 
 The PDF to Markdown Converter API now includes a comprehensive batch job queue system with priority support, UUID tracking, and result caching.

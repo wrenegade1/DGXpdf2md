@@ -2,6 +2,10 @@
 PDF to Markdown Conversion API with Batch Queue System
 Converts PDF documents to Markdown using vision-language model via OpenAI-compatible API
 Supports priority-based job queue with UUID tracking and result caching
+
+Author: Warren Zajac
+GitHub: https://github.com/wrenegade1
+Platform: Designed and tested on NVIDIA DGX Spark (ARM64)
 """
 
 from fastapi import FastAPI, HTTPException, UploadFile, File

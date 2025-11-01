@@ -1,6 +1,10 @@
 # PDF to Markdown Converter API
 
-An OpenAI-compatible API server that converts PDF documents to Markdown format using the Qwen3-VL-4B vision-language model via vLLM.
+An OpenAI-compatible API server that converts PDF documents to Markdown format using vision-language models via vLLM.
+
+**Author**: Warren Zajac  
+**GitHub**: [wrenegade1](https://github.com/wrenegade1)  
+**Platform**: Designed and tested on NVIDIA DGX Spark (ARM64)
 
 ## Features
 
@@ -226,21 +230,34 @@ The `example_client.py` requires `requests`:
 pip install requests
 ```
 
-## ARM64 Considerations
+## ARM64 / DGX Spark Considerations
 
-This setup is specifically configured for ARM64 (aarch64) architecture:
+This setup is specifically configured for ARM64 (aarch64) architecture and designed for **NVIDIA DGX Spark**:
 
-- **Base Images**: Uses ARM64-compatible CUDA images
-- **vLLM Build**: May require building from source for ARM64 support
+- **Platform**: Designed and tested on NVIDIA DGX Spark
+- **Architecture**: ARM64 (aarch64) optimized
+- **Base Images**: Uses NVIDIA ARM64-compatible CUDA containers
+- **GPU**: NVIDIA GB10 GPU support with CUDA 13.0
 - **Dependencies**: All packages are ARM64 compatible
+
+### DGX Spark Specific Notes
+
+The system has been designed, developed, and tested specifically on:
+- **NVIDIA DGX Spark** platform
+- **ARM64 architecture** with CUDA 12.4+ support
+- **NVIDIA GB10 GPU** for inference acceleration
+
+All Docker containers use NVIDIA's official ARM64-compatible images:
+- vLLM Server: `nvcr.io/nvidia/vllm:25.10-py3`
+- PDF API: `nvcr.io/nvidia/cuda:12.4.0-runtime-ubuntu22.04`
 
 ### vLLM ARM64 Build Notes
 
-If the pre-built vLLM Docker image doesn't work, you may need to:
+The pre-built NVIDIA vLLM Docker image works out of the box on DGX Spark. If custom builds are needed:
 
-1. Build vLLM from source in the Dockerfile
-2. Use NVIDIA's ARM64 CUDA base images
-3. Ensure all Python packages are ARM64 compatible
+1. Use NVIDIA's ARM64 CUDA base images
+2. Ensure all Python packages are ARM64 compatible
+3. Verify CUDA compatibility with `nvidia-smi` and PyTorch
 
 ## Troubleshooting
 
@@ -280,9 +297,16 @@ If the pre-built vLLM Docker image doesn't work, you may need to:
 
 This project is provided as-is for document conversion purposes.
 
-## Acknowledgments
+## Author & Credits
 
-- Qwen team for the Qwen3-VL-4B model
-- vLLM project for efficient model serving
-- FastAPI for the web framework
+**Author**: Warren Zajac  
+**GitHub**: [@wrenegade1](https://github.com/wrenegade1)  
+**Platform**: NVIDIA DGX Spark (ARM64)
+
+### Acknowledgments
+
+- **Qwen team** for the Qwen2.5-VL and Qwen3-VL vision-language models
+- **vLLM project** for efficient model serving infrastructure
+- **FastAPI** for the modern web framework
+- **NVIDIA** for DGX Spark platform and CUDA/container support
 
