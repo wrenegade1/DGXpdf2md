@@ -67,3 +67,7 @@ result.json
 output.md
 output.json
 
+# Generated PDF conversion results (markdown files)
+23*.md
+result.md
+
