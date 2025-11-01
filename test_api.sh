@@ -107,7 +107,11 @@ if [ -f "${PDF_FILE}" ]; then
         WAIT_TIME=0
         STATUS=""
         START_TIME=$(date +%s)
-        LAST_STATUS_TIME=$START_TIME
+        SPINNER_CHARS=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
+        SPINNER_INDEX=0
+        
+        echo "   Monitoring job status (refreshing every 2 seconds)..."
+        echo ""
         
         while [ $WAIT_TIME -lt $MAX_WAIT ]; do
             STATUS_RESPONSE=$(curl -s "${API_URL}/jobs/${JOB_ID}")
@@ -115,13 +119,17 @@ if [ -f "${PDF_FILE}" ]; then
             CURRENT_TIME=$(date +%s)
             ELAPSED=$((CURRENT_TIME - START_TIME))
             
-            # Show animated status
-            printf "\r   [%02d:%02d] Status: %-10s " $((ELAPSED / 60)) $((ELAPSED % 60)) "$STATUS"
+            # Rotate spinner
+            SPINNER=${SPINNER_CHARS[$SPINNER_INDEX]}
+            SPINNER_INDEX=$(((SPINNER_INDEX + 1) % ${#SPINNER_CHARS[@]}))
+            
+            # Show animated status with spinner
+            printf "\r   %s [%02d:%02d] Status: %-10s" "$SPINNER" $((ELAPSED / 60)) $((ELAPSED % 60)) "$STATUS"
             
             # Show additional info if available
             if [ "$STATUS" = "running" ]; then
                 PAGES=$(echo "$STATUS_RESPONSE" | jq -r '.pages // "processing..."')
-                printf "(pages: %s)" "$PAGES"
+                printf " (pages: %s)" "$PAGES"
             fi
             
             if [ "$STATUS" = "completed" ]; then
@@ -208,6 +216,9 @@ if [ -f "${PDF_FILE}" ]; then
             # Wait 2 seconds before next check (faster refresh)
             sleep 2
             WAIT_TIME=$((WAIT_TIME + 2))
+            
+            # Clear the line for next update
+            printf "\033[K"
         done
         
         if [ "$STATUS" != "completed" ] && [ "$STATUS" != "failed" ] && [ "$STATUS" != "cancelled" ]; then
