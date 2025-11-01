@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  vllm-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    
+    # GPU access for NVIDIA DGX Spark (ARM64)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      # HuggingFace token if needed
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN:-}
+      # Model configuration
+      - VLLM_MODEL=Qwen/Qwen3-VL-4B-Instruct
+      - VLLM_MAX_MODEL_LEN=32768
+      - VLLM_TENSOR_PARALLEL_SIZE=1
+    
+    ports:
+      - "8000:8000"
+    
+    volumes:
+      # Cache models to avoid re-downloading
+      - ~/.cache/huggingface:/root/.cache/huggingface
+      - ~/.cache/vllm:/root/.cache/vllm
+    
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      stack: 67108864
+    
+    restart: unless-stopped
+    
+    # Command to start vLLM server
+    # Note: Model name may be Qwen/Qwen3-VL-4B or Qwen/Qwen3-VL-4B-Instruct
+    # Check HuggingFace for exact model name
+    command: >
+      python3 -m vllm.entrypoints.openai.api_server
+      --model Qwen/Qwen3-VL-4B-Instruct
+      --host 0.0.0.0
+      --port 8000
+      --max-model-len 32768
+      --tensor-parallel-size 1
+      --gpu-memory-utilization 0.9
+      --trust-remote-code
+

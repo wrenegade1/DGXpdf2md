@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # vLLM Server for Vision-Language Model
+  vllm-server:
+    build:
+      context: ./vllm
+      dockerfile: Dockerfile
+    
+    # GPU access for NVIDIA DGX Spark (ARM64)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN:-}
+      - VLLM_MODEL=Qwen/Qwen3-VL-4B-Instruct
+    
+    ports:
+      - "8000:8000"
+    
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+      - ~/.cache/vllm:/root/.cache/vllm
+    
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      stack: 67108864
+    
+    # Add IPC host mode for shared memory (recommended by PyTorch container)
+    ipc: host
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    
+    # Using Qwen2.5-VL-7B-Instruct for vision capabilities (PDF to Markdown)
+    # This model has vision capabilities and works with current vLLM setup
+    command: >
+      vllm serve
+      Qwen/Qwen2.5-VL-7B-Instruct
+      --host 0.0.0.0
+      --port 8000
+      --tensor-parallel-size 1
+      --gpu-memory-utilization 0.9
+      --trust-remote-code
+
+  # PDF to Markdown Converter API
+  pdf2md-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    
+    ports:
+      - "8001:8001"
+    
+    environment:
+      - VLLM_API_BASE_URL=http://vllm-server:8000/v1
+      - VLLM_MODEL_NAME=Qwen/Qwen2.5-VL-7B-Instruct
+      - VLLM_API_KEY=
+      - MAX_PAGES=50
+      - TEMP_DIR=/tmp/pdf2md
+    
+    volumes:
+      - ./uploads:/app/uploads
+      - /tmp/pdf2md:/tmp/pdf2md
+    
+    # Temporarily remove dependency to test API standalone
+    # depends_on:
+    #   vllm-server:
+    #     condition: service_healthy
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
