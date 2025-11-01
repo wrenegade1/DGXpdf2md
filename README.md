@@ -4,7 +4,8 @@ An OpenAI-compatible API server that converts PDF documents to Markdown format u
 
 **Author**: Warren Zajac  
 **GitHub**: [wrenegade1](https://github.com/wrenegade1)  
-**Platform**: Designed and tested on NVIDIA DGX Spark (ARM64)
+**Platform**: Designed and tested on NVIDIA DGX Spark (ARM64)  
+**License**: [Apache License 2.0](LICENSE)
 
 ## Features
 
