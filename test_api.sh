@@ -1,12 +1,23 @@
 #!/bin/bash
 # Test script for PDF to Markdown Converter API
+# Usage: ./test_api.sh [pdf_file] [priority]
+#   pdf_file: PDF file to convert (default: test.pdf)
+#   priority: Job priority 1-9 (default: 5)
 
 set -e
 
 API_URL="http://localhost:8001"
 VLLM_URL="http://localhost:8000"
 
+# Get command line arguments
+PDF_FILE="${1:-test.pdf}"
+PRIORITY="${2:-5}"
+OUTPUT_FILE="${PDF_FILE%.pdf}.md"
+
 echo "=== Testing PDF to Markdown Converter API ==="
+echo "PDF File: ${PDF_FILE}"
+echo "Priority: ${PRIORITY}"
+echo "Output File: ${OUTPUT_FILE}"
 echo ""
 
 # Test 1: Health Check
@@ -29,15 +40,21 @@ echo "4. Testing vLLM models endpoint..."
 curl -s "${VLLM_URL}/v1/models" | jq . || echo "Failed"
 echo ""
 
-# Test 5: Convert PDF (if test PDF exists)
-if [ -f "test.pdf" ]; then
+# Test 5: Convert PDF (if PDF file exists)
+if [ -f "${PDF_FILE}" ]; then
     echo "5. Testing PDF conversion with batch queue..."
-    echo "   Submitting job..."
+    echo "   Submitting job for: ${PDF_FILE}"
+    
+    # Validate priority
+    if ! [[ "${PRIORITY}" =~ ^[1-9]$ ]]; then
+        echo "   ⚠️  Invalid priority '${PRIORITY}', using default 5"
+        PRIORITY=5
+    fi
     
     # Submit job and get job ID
     JOB_RESPONSE=$(curl -s -X POST "${API_URL}/convert" \
-        -F "file=@test.pdf" \
-        -F "priority=5")
+        -F "file=@${PDF_FILE}" \
+        -F "priority=${PRIORITY}")
     
     JOB_ID=$(echo "$JOB_RESPONSE" | jq -r '.job_id // empty')
     
@@ -52,8 +69,8 @@ if [ -f "test.pdf" ]; then
         echo ""
         
         # Wait 30 seconds before first check
-        echo "   Waiting 30 seconds before checking status..."
-        sleep 30
+        echo "   Waiting for a second before checking status..."
+        sleep 1
         
         # Poll for job completion
         MAX_WAIT=300  # Maximum 5 minutes
@@ -88,9 +105,9 @@ if [ -f "test.pdf" ]; then
                     echo "..."
                     echo ""
                     
-                    # Save full result to file
-                    echo "$MARKDOWN" > "result.md"
-                    echo "   Full markdown saved to result.md"
+                    # Save full result to file with appropriate name
+                    echo "$MARKDOWN" > "${OUTPUT_FILE}"
+                    echo "   Full markdown saved to ${OUTPUT_FILE}"
                 else
                     echo "   ⚠️  Failed to retrieve markdown:"
                     echo "$RESULT_RESPONSE" | jq .
@@ -124,8 +141,10 @@ if [ -f "test.pdf" ]; then
     fi
     echo ""
 else
-    echo "5. Skipping PDF conversion test (test.pdf not found)"
-    echo "   To test conversion, create a test.pdf file in the current directory"
+    echo "5. Skipping PDF conversion test (${PDF_FILE} not found)"
+    echo "   Usage: ./test_api.sh [pdf_file] [priority]"
+    echo "   Example: ./test_api.sh document.pdf 1"
+    echo "   Example: ./test_api.sh test.pdf 5"
 fi
 
 echo "=== Tests Complete ==="
