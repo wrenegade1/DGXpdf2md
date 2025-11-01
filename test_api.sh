@@ -9,6 +9,32 @@ set -e
 API_URL="http://localhost:8001"
 VLLM_URL="http://localhost:8000"
 
+# Spinner animation function
+spinner() {
+    local pid=$1
+    local delay=0.1
+    local spinstr='|/-\'
+    while [ "$(ps a | awk '{print $1}' | grep $pid)" ]; do
+        local temp=${spinstr#?}
+        printf " [%c]  " "$spinstr"
+        local spinstr=$temp${spinstr%"$temp"}
+        sleep $delay
+        printf "\b\b\b\b\b\b"
+    done
+    printf "    \b\b\b\b"
+}
+
+# Simple spinner for status updates
+show_spinner() {
+    local chars="/-\|"
+    while true; do
+        for char in $(echo $chars | grep -o .); do
+            printf "\r   $1 [%s]" "$char"
+            sleep 0.2
+        done
+    done
+}
+
 # Get command line arguments
 PDF_FILE="${1:-test.pdf}"
 PRIORITY="${2:-5}"
@@ -68,37 +94,89 @@ if [ -f "${PDF_FILE}" ]; then
         echo "$JOB_RESPONSE" | jq .
         echo ""
         
-        # Wait 30 seconds before first check
-        echo "   Waiting for a second before checking status..."
-        sleep 1
+        # Wait a moment before first check
+        echo -n "   Waiting before first check"
+        for i in {1..5}; do
+            echo -n "."
+            sleep 0.2
+        done
+        echo ""
         
-        # Poll for job completion
+        # Poll for job completion with faster refresh
         MAX_WAIT=300  # Maximum 5 minutes
         WAIT_TIME=0
         STATUS=""
+        START_TIME=$(date +%s)
+        LAST_STATUS_TIME=$START_TIME
         
         while [ $WAIT_TIME -lt $MAX_WAIT ]; do
             STATUS_RESPONSE=$(curl -s "${API_URL}/jobs/${JOB_ID}")
             STATUS=$(echo "$STATUS_RESPONSE" | jq -r '.status // "unknown"')
+            CURRENT_TIME=$(date +%s)
+            ELAPSED=$((CURRENT_TIME - START_TIME))
             
-            echo "   Status check at ${WAIT_TIME}s: ${STATUS}"
+            # Show animated status
+            printf "\r   [%02d:%02d] Status: %-10s " $((ELAPSED / 60)) $((ELAPSED % 60)) "$STATUS"
+            
+            # Show additional info if available
+            if [ "$STATUS" = "running" ]; then
+                PAGES=$(echo "$STATUS_RESPONSE" | jq -r '.pages // "processing..."')
+                printf "(pages: %s)" "$PAGES"
+            fi
             
             if [ "$STATUS" = "completed" ]; then
+                COMPLETION_TIME=$(date +%s)
+                TOTAL_TIME=$((COMPLETION_TIME - START_TIME))
+                echo ""
                 echo ""
                 echo "   ✅ Job completed!"
+                
+                # Get detailed job info
+                PROCESSING_TIME=$(echo "$STATUS_RESPONSE" | jq -r '.processing_time // "N/A"')
+                PAGES=$(echo "$STATUS_RESPONSE" | jq -r '.pages // "N/A"')
+                
                 echo "   Job details:"
+                echo "   - Total time: ${TOTAL_TIME}s"
+                if [ "$PROCESSING_TIME" != "N/A" ] && [ "$PROCESSING_TIME" != "null" ]; then
+                    echo "   - Processing time: ${PROCESSING_TIME}s"
+                    if [ "$PAGES" != "N/A" ] && [ "$PAGES" != "null" ]; then
+                        PAGES_PER_SEC=$(echo "scale=2; $PAGES / $PROCESSING_TIME" | bc 2>/dev/null || echo "N/A")
+                        echo "   - Processing rate: ${PAGES_PER_SEC} pages/sec"
+                    fi
+                fi
+                echo "   - Pages: ${PAGES}"
+                echo ""
+                echo "   Full job details:"
                 echo "$STATUS_RESPONSE" | jq .
                 echo ""
                 
                 # Get the markdown result
-                echo "   Retrieving markdown result..."
+                echo -n "   Retrieving markdown result"
+                for i in {1..3}; do
+                    echo -n "."
+                    sleep 0.2
+                done
+                echo ""
+                
                 RESULT_RESPONSE=$(curl -s "${API_URL}/jobs/${JOB_ID}/result")
                 
                 if echo "$RESULT_RESPONSE" | jq -e '.markdown' > /dev/null 2>&1; then
                     MARKDOWN=$(echo "$RESULT_RESPONSE" | jq -r '.markdown')
-                    PAGES=$(echo "$RESULT_RESPONSE" | jq -r '.pages')
+                    RESULT_PAGES=$(echo "$RESULT_RESPONSE" | jq -r '.pages')
                     
-                    echo "   ✅ Retrieved result (${PAGES} pages)"
+                    # Calculate tokens per second if we have token info
+                    # (Note: Token info would need to come from vLLM API response)
+                    MARKDOWN_LENGTH=${#MARKDOWN}
+                    ESTIMATED_TOKENS=$((MARKDOWN_LENGTH / 4))  # Rough estimate: ~4 chars per token
+                    
+                    echo "   ✅ Retrieved result (${RESULT_PAGES} pages)"
+                    
+                    if [ "$PROCESSING_TIME" != "N/A" ] && [ "$PROCESSING_TIME" != "null" ]; then
+                        TOKENS_PER_SEC=$(echo "scale=2; $ESTIMATED_TOKENS / $PROCESSING_TIME" | bc 2>/dev/null || echo "N/A")
+                        echo "   - Estimated tokens: ~${ESTIMATED_TOKENS}"
+                        echo "   - Tokens/second: ~${TOKENS_PER_SEC}"
+                    fi
+                    
                     echo ""
                     echo "   Markdown preview (first 500 chars):"
                     echo "$MARKDOWN" | head -c 500
@@ -107,7 +185,7 @@ if [ -f "${PDF_FILE}" ]; then
                     
                     # Save full result to file with appropriate name
                     echo "$MARKDOWN" > "${OUTPUT_FILE}"
-                    echo "   Full markdown saved to ${OUTPUT_FILE}"
+                    echo "   ✅ Full markdown saved to ${OUTPUT_FILE}"
                 else
                     echo "   ⚠️  Failed to retrieve markdown:"
                     echo "$RESULT_RESPONSE" | jq .
@@ -127,9 +205,9 @@ if [ -f "${PDF_FILE}" ]; then
                 break
             fi
             
-            # Wait 10 seconds before next check
-            sleep 10
-            WAIT_TIME=$((WAIT_TIME + 10))
+            # Wait 2 seconds before next check (faster refresh)
+            sleep 2
+            WAIT_TIME=$((WAIT_TIME + 2))
         done
         
         if [ "$STATUS" != "completed" ] && [ "$STATUS" != "failed" ] && [ "$STATUS" != "cancelled" ]; then
